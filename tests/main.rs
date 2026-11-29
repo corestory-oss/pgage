@@ -1,6 +1,5 @@
-use pgage::Entity;
-use pgage::agtype::AgType;
 use pgage::cypher::{Edge, Entity as _, Map, Path, Scalar, Vertex};
+use pgage::{AgType, Entity};
 use serde::{Deserialize, Serialize};
 use sqlx::postgres::PgArgumentBuffer;
 use sqlx::{

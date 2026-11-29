@@ -57,6 +57,30 @@
             inherit src;
             strictDeps = true;
           };
+
+          docs = crane.cargoDoc (
+            args
+            // {
+              inherit cargoArtifacts;
+            }
+          );
+          lint = crane.cargoClippy (
+            args
+            // {
+              inherit cargoArtifacts;
+              cargoClippyExtraArgs = "--workspace --all-features --keep-going -- -Dwarnings";
+            }
+          );
+
+          test = crane.cargoNextest (
+            args
+            // {
+              inherit cargoArtifacts;
+              partitions = 1;
+              partitionType = "count";
+              cargoNextestPartitionsExtraArgs = "--no-tests=pass";
+            }
+          );
         in
         {
           devShells.default =
@@ -85,30 +109,7 @@
             };
 
           checks = {
-            lint = crane.cargoClippy (
-              args
-              // {
-                inherit cargoArtifacts;
-                cargoClippyExtraArgs = "--workspace --all-features --keep-going -- -Dwarnings";
-              }
-            );
-
-            test = crane.cargoNextest (
-              args
-              // {
-                inherit cargoArtifacts;
-                partitions = 1;
-                partitionType = "count";
-                cargoNextestPartitionsExtraArgs = "--no-tests=pass";
-              }
-            );
-
-            docs = crane.cargoDoc (
-              args
-              // {
-                inherit cargoArtifacts;
-              }
-            );
+            inherit lint test;
           };
 
           packages =
@@ -116,6 +117,8 @@
               pgage = pkgs.callPackage ./image.nix { postgresql = pkgs.postgresql_18; };
             }
             // {
+              inherit docs;
+
               pgagedb =
                 let
                   linuxSystem = builtins.replaceStrings [ "darwin" ] [ "linux" ] system;
