@@ -5,3 +5,6 @@ reload:
 
 chkk *a:
     nix flake check {{a}}
+
+docs:
+    nix build .#docs

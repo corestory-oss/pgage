@@ -3,7 +3,7 @@ use sqlx::error::BoxDynError;
 use sqlx::postgres::{PgArgumentBuffer, PgTypeInfo};
 use sqlx::{Encode, Postgres, Type};
 
-use crate::agtype::AGTYPE_VERSION;
+use crate::AGTYPE_VERSION;
 use crate::cypher::{CypherError, CypherValue, parse};
 
 /// The Cypher `null` value.

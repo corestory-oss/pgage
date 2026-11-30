@@ -4,11 +4,8 @@ use sqlx::postgres::{PgTypeInfo, PgValueFormat, PgValueRef};
 use sqlx::{Decode, Postgres, Type};
 use std::ops::{Deref, DerefMut};
 
+use crate::AGTYPE_VERSION;
 use crate::cypher::{CypherError, CypherValue};
-
-// Version byte that starts the binary format of an `agtype`.
-#[doc(hidden)]
-pub const AGTYPE_VERSION: u8 = 1;
 
 /// Value for `agtype` fields.
 ///
@@ -21,11 +18,10 @@ pub const AGTYPE_VERSION: u8 = 1;
 /// entity.
 ///
 /// ```rust,no_run
-/// # async fn f() {
+/// # async fn f() -> Result<(), sqlx::Error> {
 /// use pgage::cypher::Vertex;
 /// use pgage::{AgType, Entity};
 /// use serde::{Deserialize, Serialize};
-/// use sqlx::PgPool;
 ///
 /// /// Properties of a `person` node.
 /// #[derive(Clone, Debug, Deserialize, Entity, Eq, PartialEq, Serialize)]
@@ -35,34 +31,30 @@ pub const AGTYPE_VERSION: u8 = 1;
 ///     email: Option<String>,
 /// }
 ///
-/// let pool = PgPool::connect("postgresql://postgres:postgres@localhost:5432")
-///     .await
-///     .unwrap();
-///
 /// let person = Person {
 ///     name: "Bartholomew".into(),
 ///     age: 66,
 ///     email: Some("bart@apostles.ai".into()),
 /// };
 ///
-/// /// Transactional AGE queries are not (presently) compatible with sqlx
-/// /// macros.
-/// /// We have to use non-macro versions for things like `CREATE`:
+///
+/// // Transactional AGE queries are not (presently) compatible with sqlx
+/// // macros.  We have to use non-macro versions for things like `CREATE`.
+/// //
+/// // Here `pool` is a `sqlx::PgPool` that loads AGE on connect, e.g., one made
+/// // from a `pgage::pool_options`.
 /// sqlx::query(
 ///     r#"
-///   SELECT * FROM cypher(
-///     'example_graph',
-///     $$ CREATE (:Person {name: $name, age: $age, email: $email}) $$,
-///     $1
-///   ) AS (u agtype);
+///   SELECT * FROM cypher('example_graph', $$
+///     CREATE (:Person {name: $name, age: $age, email: $email})
+///   $$, $1) AS (u agtype);
 /// "#,
 /// )
 /// .bind(&person)
 /// .execute(&pool)
-/// .await
-/// .unwrap();
+/// .await?;
 ///
-/// /// Read-only queries are supported for sqlx compile-time macros:
+/// // Read-only queries are supported for sqlx compile-time macros:
 /// let mut vs = sqlx::query_as!(
 ///     AgType<Vertex<Person>>,
 ///     r#"
@@ -73,8 +65,7 @@ pub const AGTYPE_VERSION: u8 = 1;
 /// "#,
 /// )
 /// .fetch_all(&pool)
-/// .await
-/// .unwrap();
+/// .await?;
 ///
 /// let v = vs.pop().unwrap().v();
 /// assert!(vs.pop().is_none());

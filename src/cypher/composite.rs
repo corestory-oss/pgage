@@ -4,7 +4,7 @@ use sqlx::postgres::{PgArgumentBuffer, PgTypeInfo};
 use sqlx::{Encode, Postgres, Type};
 use std::collections::HashMap;
 
-use crate::agtype::AGTYPE_VERSION;
+use crate::AGTYPE_VERSION;
 use crate::cypher::{CypherError, CypherValue, Null, parse};
 
 impl<T: CypherValue> CypherValue for Vec<T> {

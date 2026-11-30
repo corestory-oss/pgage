@@ -1,8 +1,9 @@
 [package]
 name = "pgage-derive"
 version = "0.1.0"
-license = "MIT OR Apache-2.0"
-repository = "https://github.com/quasi-coherent/pgage"
+description = "Derive macro support for pgage"
+license = "Apache-2.0"
+repository = "https://github.com/corestory-oss/pgage"
 authors = ["Daniel Donohue <d.michael.donohue@gmail.com>"]
 rust-version = "1.94.0"
 edition = "2024"
