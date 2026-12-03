@@ -1,9 +1,9 @@
 # pgage
 
-A crate offering support for the [AGE](https://age.apache.org) PostgreSQL extension in Rust.
-
 [![Crates.io](https://img.shields.io/crates/v/pgage)](https://crates.io/crates/pgage)
 [![Documentation](https://docs.rs/pgage/badge.svg)][docs]
+
+A crate offering support for the [AGE](https://age.apache.org) PostgreSQL extension in Rust.
 
 ---
 
