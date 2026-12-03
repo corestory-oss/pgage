@@ -7,4 +7,4 @@ chkk *a:
     nix flake check {{a}}
 
 docs:
-    nix build .#docs
+    nix build .#internal.docs

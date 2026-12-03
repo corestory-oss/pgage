@@ -81,6 +81,46 @@
               cargoNextestPartitionsExtraArgs = "--no-tests=pass";
             }
           );
+
+          pgagedb =
+            let
+              linuxSystem = builtins.replaceStrings [ "darwin" ] [ "linux" ] system;
+            in
+            pkgs.writeShellApplication {
+              name = "pgagedb";
+              runtimeInputs = with pkgs; [
+                docker-client
+                git
+                gnutar
+                jq
+              ];
+              text = ''
+                prj="$(git rev-parse --show-toplevel)"
+                flake="git+file:$prj"
+                name="pgage"
+
+                case "''${1:-}" in
+                  up|u)
+                    nix build "$flake#packages.${linuxSystem}.$name" --refresh --out-link "result-$name"
+                    docker image load -i "$prj/result-$name"
+                    img="$(tar -Oxf "./result-$name" manifest.json | jq -r ".[0].RepoTags[0]")"
+                    docker tag "$img" "$name"
+                    docker run -d \
+                      --name "$name" \
+                      -p "''${PGAGE_PORT:-5432}:5432" \
+                      -e POSTGRES_PASSWORD="''${PGAGE_PASSWORD:-postgres}" \
+                      "$name" >/dev/null
+                    ;;
+                  down|d)
+                    docker rm -f -v "$name" >/dev/null
+                    ;;
+                  *)
+                    echo "usage: pgagedb up|u|down|d" >&2
+                    exit 1
+                    ;;
+                esac
+              '';
+            };
         in
         {
           devShells.default =
@@ -97,13 +137,13 @@
               '';
               packages = [
                 fmtt
+                pgagedb
                 pkgs.cargo-expand
                 pkgs.cargo-shear
                 pkgs.cargo-sort-derives
                 pkgs.just
                 pkgs.nix-direnv
                 pkgs.postgresql_18
-                self'.packages.pgagedb
                 stable.toolchain
               ];
             };
@@ -112,53 +152,11 @@
             inherit lint test;
           };
 
-          packages =
-            lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-              pgage = pkgs.callPackage ./image.nix { postgresql = pkgs.postgresql_18; };
-            }
-            // {
-              inherit docs;
+          packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+            pgage = pkgs.callPackage ./image.nix { postgresql = pkgs.postgresql_18; };
+          };
 
-              pgagedb =
-                let
-                  linuxSystem = builtins.replaceStrings [ "darwin" ] [ "linux" ] system;
-                in
-                pkgs.writeShellApplication {
-                  name = "pgagedb";
-                  runtimeInputs = with pkgs; [
-                    docker-client
-                    git
-                    gnutar
-                    jq
-                  ];
-                  text = ''
-                    prj="$(git rev-parse --show-toplevel)"
-                    flake="git+file:$prj"
-                    name="pgage"
-
-                    case "''${1:-}" in
-                      up|u)
-                        nix build "$flake#packages.${linuxSystem}.$name" --refresh --out-link "result-$name"
-                        docker image load -i "$prj/result-$name"
-                        img="$(tar -Oxf "./result-$name" manifest.json | jq -r ".[0].RepoTags[0]")"
-                        docker tag "$img" "$name"
-                        docker run -d \
-                          --name "$name" \
-                          -p "''${PGAGE_PORT:-5432}:5432" \
-                          -e POSTGRES_PASSWORD="''${PGAGE_PASSWORD:-postgres}" \
-                          "$name" >/dev/null
-                        ;;
-                      down|d)
-                        docker rm -f -v "$name" >/dev/null
-                        ;;
-                      *)
-                        echo "usage: pgagedb up|u|down|d" >&2
-                        exit 1
-                        ;;
-                    esac
-                  '';
-                };
-            };
+          legacyPackages.internal = { inherit docs; };
 
           treefmt = {
             projectRootFile = ".envrc";
